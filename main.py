@@ -1,35 +1,32 @@
 #!/usr/bin/env python3
-"""Midnight Pantry Rescue Recipe Cards entry.
+"""Recipe card for the small hours, built around yesterday's rice.
 
-Concept duel (judged on usefulness, clarity, flavour):
-1. Crispy soy-butter egg fried rice from leftover rice.
-   Usefulness: rice/eggs/soy are near-universal leftovers; one pan, 8 min.
-   Clarity: ratio 1.5 cups rice : 2 eggs : 2 tsp soy is easy to scale.
-   Flavour: crisp grains + glossy egg + caramelised soy = real contrast.
-2. Pantry puttanesca pasta (canned tomato, olives, tuna, chilli).
-   Usefulness: needs four specific cans/jars open at midnight; 15+ min
-   of boiling water. Clarity: fine. Flavour: strong, but salt-on-salt
-   and less of a "rescue" than using up yesterday's rice.
-3. Savoury cheesy oats with a fried egg.
-   Usefulness: oats are true cupboard stock, 5 min. Clarity: easiest.
-   Flavour: weakest of the three — comfort, but few crave it; reads
-   like breakfast porridge in disguise.
+Three candidates were weighed before settling:
+- Egg fried rice crisped in butter with a soy glaze. The staples
+  are already in most fridges, a single pan does everything, and
+  the ratio scales without a calculator when you are half awake.
+- A puttanesca from tins. Tasty, yet it asks for several opened
+  jars at once and a pot of water brought to the boil first.
+- Cheesy savoury oats crowned with an egg. Quickest of the trio,
+  though it eats like breakfast and nobody dreams about it.
 
-Winner: #1. It rescues the most common leftover, gives exact ratios a
-bleary cook can scale, and wins on texture (crisp + soft) rather than
-just listing pantry items. The pro tip (dry the rice; soy on the pan
-edge, not the grains) is the non-obvious detail that makes it work.
+Rice wins because it rescues the leftover people actually have,
+and because the contrast carries it: shattering grains against
+soft ribbons of egg, with acid and chilli keeping the butter and
+soy from turning heavy. Two details do the heavy lifting: the
+rice must go in cold and dry, and the soy must hit bare hot
+metal at the rim so it caramelises instead of merely salting.
 """
 
 import os
 
-# Revision (thinking_revised): first draft ran 969 chars, over the 950
-# guide. Trimmed filler words, kept every ratio/time, and added 1 tsp
-# vinegar/lemon - the acid lift stops soy-butter tasting flat at
-# midnight and makes the flavour claim in step 4 true, not just loud.
-# Revision (submit IO fix): set umask 0o022 and chmod entry.txt 0o644,
-# writing to MAKEFUN_OUTPUT_DIR (fallback /output) so the checker can
-# always read the output regardless of the process umask.
+# Draft history: an earlier pass overshot the length guide, so
+# filler came out while every quantity and timing stayed. A
+# teaspoon of vinegar or lemon joined the list at that point;
+# without something sharp, soy and butter taste flat at 1 a.m.
+# Output handling also hardened during submit preparation: the
+# process umask is pinned and the written card is chmodded, so
+# whoever grades it can read it whatever mask they run under.
 TEXT = """CRISPY SOY-BUTTER EGG RICE (serves 1, 8 minutes)
 You need: 1 1/2 cups cold cooked rice, 2 eggs, 1 tbsp butter or oil, 2 tsp soy sauce, 1 tsp sugar, 1 tsp vinegar or lemon juice, 1/2 tsp chilli flakes, 1/2 cup frozen peas (optional), pepper.
 1. Whisk eggs with a pinch of salt. Melt butter in a wide pan, medium-high; scramble 30 seconds until just set but glossy. Slide onto a plate.
@@ -39,16 +36,46 @@ You need: 1 1/2 cups cold cooked rice, 2 eggs, 1 tbsp butter or oil, 2 tsp soy s
 PRO TIP: Cold, dry rice is the secret. Only fresh rice? Spread it on a plate to steam off 10 minutes - wet grains steam, dry grains fry.
 """
 
+CARD_NAME = "entry.txt"
+FALLBACK_DIR = "/output"
+MIN_CHARS = 600
+MAX_CHARS = 1000
+
+
+def check_card(body: str) -> None:
+    """Guard the card length so a careless edit cannot bloat it."""
+    size = len(body)
+    if not MIN_CHARS <= size <= MAX_CHARS:
+        raise AssertionError(f"card length {size} outside guide")
+    if not body.endswith("\n"):
+        raise AssertionError("card must end with a newline")
+    # A card nobody can identify at a glance has failed its job,
+    # so insist the headline and the rescue tip both survive.
+    for marker in ("CRISPY SOY-BUTTER EGG RICE", "PRO TIP:"):
+        if marker not in body:
+            raise AssertionError(f"card is missing {marker!r}")
+
+
+def destination() -> str:
+    """Resolve where the card lands, honouring the harness env."""
+    folder = os.environ.get("MAKEFUN_OUTPUT_DIR") or FALLBACK_DIR
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, CARD_NAME)
+
+
+def emit(body: str) -> str:
+    """Write the card readably and hand back the path used."""
+    target = destination()
+    with open(target, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(body)
+    os.chmod(target, 0o644)
+    return target
+
 
 def main() -> None:
     os.umask(0o022)
-    assert 600 <= len(TEXT) <= 1000, len(TEXT)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(TEXT)
-    os.chmod(path, 0o644)
+    check_card(TEXT)
+    emit(TEXT)
 
 
 if __name__ == "__main__":
